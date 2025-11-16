@@ -1,53 +1,81 @@
-import { Routes, Route, Link, useLocation, Navigate } from "react-router-dom";
-import Login from "./pages/Login.jsx";
-import ForgotPassword from "./pages/ForgotPassword.jsx";
-import ResetPassword from "./pages/ResetPassword.jsx";
-import Dashboard from "./pages/Dashboard.jsx";
-import InstallPrompt from "./components/InstallPrompt.jsx";
-import { ProtectedRoute } from "./components/ProtectedRoute.jsx";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Recomendaciones from "./pages/Recomendaciones";
+import Pacientes from "./pages/Pacientes";
+import Historial from "./pages/Historial";
+import Productos from "./pages/Productos";
 
 export default function App() {
-  const location = useLocation();
-  const isLoginPage = location.pathname === "/login";
-  const currentUser = JSON.parse(sessionStorage.getItem("currentUser"));
+  const [currentUser, setCurrentUser] = useState(
+    JSON.parse(sessionStorage.getItem("currentUser"))
+  );
 
-  // Si el usuario está autenticado y trata de acceder a /login, redirigir al dashboard
-  if (currentUser && isLoginPage) {
-    return <Navigate to="/" replace />;
-  }
+  useEffect(() => {
+    const handleStorageChange = () => {
+      setCurrentUser(JSON.parse(sessionStorage.getItem("currentUser")));
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, []);
 
   return (
     <>
-      {!isLoginPage && currentUser && (
-        <nav className="p-4 border-b flex items-center gap-4">
-          <Link to="/">Inicio</Link>
-          <span className="ml-auto">
-            Bienvenido, {currentUser.name}
-            <button
-              onClick={() => {
-                sessionStorage.removeItem("currentUser");
-                window.location.href = "/login";
-              }}
-              className="ml-4 px-3 py-1 bg-pink-600 text-white rounded-full text-sm hover:bg-pink-700"
-            >
-              Cerrar Sesión
-            </button>
-          </span>
-          <InstallPrompt />
-        </nav>
-      )}
       <Routes>
+        {/* Auth */}
+        <Route path="/login" element={<Login />} />
         <Route
           path="/"
+          element={currentUser ? <Navigate to="/dashboard" /> : <Login />}
+        />
+
+        {/* App */}
+        <Route
+          path="/dashboard"
           element={
             <ProtectedRoute>
               <Dashboard />
             </ProtectedRoute>
           }
         />
-        <Route path="/login" element={<Login />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route
+          path="/pacientes"
+          element={
+            <ProtectedRoute>
+              <Pacientes />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/recomendaciones"
+          element={
+            <ProtectedRoute>
+              <Recomendaciones />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/historial-mediciones"
+          element={
+            <ProtectedRoute>
+              <Historial />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/productos"
+          element={
+            <ProtectedRoute>
+              <Productos />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Catch all */}
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </>
   );

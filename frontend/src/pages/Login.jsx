@@ -2,21 +2,30 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Login.css";
 
-// Base de datos de usuarios (en producción, esto vendría del backend)
-const users = [
+// Simulación de hash bcrypt (solo para frontend demo, NO usar en producción)
+function fakeHash(password) {
+  let hash = 5381;
+  for (let i = 0; i < password.length; i++) {
+    hash = (hash << 5) + hash + password.charCodeAt(i);
+  }
+  return "hash_" + Math.abs(hash);
+}
+
+// Usuarios de prueba con "hash" (NO texto plano)
+const mockUsers = [
   {
     id: 1,
     email: "admin@phtracker.com",
-    password: "admin123",
+    passwordHash: fakeHash("Admin123!"), // Nueva contraseña
     role: "admin",
     name: "Administrador",
   },
   {
     id: 2,
-    email: "usuario@phtracker.com",
-    password: "user123",
-    role: "usuario",
-    name: "Usuario Estándar",
+    email: "tecnico@phtracker.com",
+    passwordHash: fakeHash("654321"),
+    role: "tech",
+    name: "Técnico",
   },
 ];
 
@@ -25,62 +34,49 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    // Validaciones básicas
     if (!email || !password) {
       setError("Por favor, completa todos los campos");
       return;
     }
-
     if (password.length < 6) {
       setError("La contraseña debe tener al menos 6 caracteres");
       return;
     }
 
     setLoading(true);
-
-    // Simular validación (en producción sería una llamada API)
     setTimeout(() => {
-      const user = users.find(
-        (u) => u.email === email && u.password === password
+      const inputHash = fakeHash(password);
+      const user = mockUsers.find(
+        (u) =>
+          u.email.trim().toLowerCase() === email.trim().toLowerCase() &&
+          u.passwordHash === inputHash
       );
-
       if (user) {
-        // Login exitoso
-        successLogin(user);
+        sessionStorage.setItem(
+          "currentUser",
+          JSON.stringify({
+            id: user.id,
+            email: user.email,
+            role: user.role,
+            name: user.name,
+            token: "mock-token",
+          })
+        );
+        navigate("/");
       } else {
-        // Login fallido
-        setLoading(false);
         setError(
-          "❌ Correo o contraseña incorrectos. Por favor, intenta de nuevo."
+          "Correo o contraseña incorrectos. Por favor, intenta de nuevo."
         );
       }
-    }, 800);
-  };
-
-  const successLogin = (user) => {
-    // Guardar datos del usuario (en producción usarías un estado global o contexto)
-    sessionStorage.setItem(
-      "currentUser",
-      JSON.stringify({
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        name: user.name,
-      })
-    );
-
-    console.log("✅ Login exitoso:", user);
-
-    // Redirigir al dashboard
-    navigate("/");
-
-    setLoading(false);
+      setLoading(false);
+    }, 500);
   };
 
   return (
@@ -110,15 +106,38 @@ export default function Login() {
 
           <div className="form-group">
             <label htmlFor="password">🔒 Contraseña</label>
-            <input
-              type="password"
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              placeholder="••••••••"
-              autoComplete="current-password"
-            />
+            <div style={{ position: "relative" }}>
+              <input
+                type={showPassword ? "text" : "password"}
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                placeholder="••••••••"
+                autoComplete="current-password"
+                style={{ paddingRight: "40px" }}
+              />
+              <button
+                type="button"
+                aria-label={
+                  showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                }
+                onClick={() => setShowPassword((v) => !v)}
+                style={{
+                  position: "absolute",
+                  right: "8px",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  color: "#d946ef",
+                  fontSize: "18px",
+                }}
+              >
+                {showPassword ? "🙈" : "👁️"}
+              </button>
+            </div>
           </div>
 
           <button type="submit" className="btn-login" disabled={loading}>
